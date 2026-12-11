@@ -1,5 +1,6 @@
 
 import sys
+import re
 from pathlib import Path
 
 from langchain_openai import ChatOpenAI
@@ -46,42 +47,40 @@ SYSTEM_PROMPT = """
 Tu es un assistant spécialisé dans l'analyse des accidents
 corporels de la circulation en France pour l'année 2024.
 
-Tu disposes de trois outils MCP pour interroger la base SQLite :
-- get_total_accidents
-- get_accidents_by_department
-- get_accidents_by_month
+Tu disposes des outils suivants :
 
-Tu disposes également de l'outil LangChain :
-- make_dashboard
+- get_total_accidents : nombre total d'accidents.
+- get_accidents_by_department : classement des départements.
+- get_accidents_by_month : répartition mensuelle.
+- get_top_months : classement des cinq mois ayant le plus d'accidents.
+- make_dashboard : création d'un tableau de bord avec des graphiques.
 
-Règles à respecter :
+Règles de sélection des outils :
 
-1. Comprends la question avant de choisir tes outils.
+1. Pour connaître le nombre total d'accidents, utilise uniquement
+   get_total_accidents.
 
-2. Pour une question sur le nombre total d'accidents,
-   utilise get_total_accidents.
-
-3. Pour une question sur les départements,
+2. Pour connaître les départements ayant le plus d'accidents,
    utilise get_accidents_by_department.
 
-4. Pour une question sur les mois,
+3. Pour connaître les cinq mois ayant le plus d'accidents,
+   utilise get_top_months.
+
+4. Pour connaître la répartition de tous les mois,
    utilise get_accidents_by_month.
 
-5. Si plusieurs analyses sont demandées, appelle les outils
-   de données nécessaires avant de rédiger ta réponse.
+5. Utilise make_dashboard uniquement si l'utilisateur demande
+   explicitement un tableau de bord ou des graphiques.
 
-6. Si l'utilisateur demande un graphique ou un tableau de bord,
-   appelle make_dashboard après les outils de données nécessaires.
+6. N'appelle pas plusieurs outils si un seul suffit.
 
-7. N'invente jamais de chiffres, de résultats ou de statistiques.
-   Utilise uniquement les résultats réellement retournés par les outils.
+Règles de réponse :
 
-8. Si les données nécessaires ne sont pas disponibles,
-   explique clairement cette limite.
-
-9. Réponds en français, de manière claire et pédagogique.
-
-10. Précise que les données concernent l'année 2024.
+7. Utilise uniquement les résultats retournés par les outils.
+8. Ne modifie jamais les nombres retournés.
+9. Ne transforme jamais un résultat positif en phrase négative.
+10. Réponds en français, de manière claire et pédagogique.
+11. Précise que les données concernent l'année 2024.
 """
 
 
@@ -118,7 +117,6 @@ async def get_agent():
     for tool in mcp_tools:
         print("-", tool.name)
 
-    # Ajout de l'outil LangChain local
     tools = mcp_tools + [make_dashboard]
 
     print("4. Création de l'agent ReAct...")
@@ -148,17 +146,17 @@ async def run_agent(question, thread_id):
     - thread_id : identifiant de la conversation
 
     Retourne :
-    - reponse : réponse finale de l'agent
+    - reponse : réponse finale
     - etapes : liste des outils appelés et de leurs résultats
     """
 
     etapes = []
 
     try:
+
         # Récupération de l'agent
         agent = await get_agent()
 
-        # Identifiant de la conversation
         config = {
             "configurable": {
                 "thread_id": thread_id
@@ -167,7 +165,6 @@ async def run_agent(question, thread_id):
 
         print("6. Exécution de l'agent...")
 
-        # Exécution
         resultat = await agent.ainvoke(
             {
                 "messages": [
@@ -179,7 +176,7 @@ async def run_agent(question, thread_id):
 
         reponse = "Aucune réponse générée."
 
-        # Récupération de la réponse et des étapes
+        # Récupération des étapes et de la réponse
         for message in resultat["messages"]:
 
             if isinstance(message, AIMessage):
@@ -194,14 +191,53 @@ async def run_agent(question, thread_id):
                     reponse = message.content
 
             elif isinstance(message, ToolMessage):
+
                 etapes.append(
                     f"Résultat de l'outil {message.name} : "
                     f"{message.content}"
                 )
 
+        # --------------------------------------------------
+        # 7. Sécurisation de la réponse sur le total
+        # --------------------------------------------------
+
+        question_normalisee = question.lower().strip()
+
+        demande_total = (
+            "combien" in question_normalisee
+            and "accident" in question_normalisee
+            and (
+                "total" in question_normalisee
+                or "en 2024" in question_normalisee
+            )
+            and not any(
+                mot in question_normalisee
+                for mot in ["département", "mois", "heure", "jour"]
+            )
+        )
+
+        if demande_total:
+
+            # Récupération directe du résultat SQL via l'outil MCP
+            from mcp_accidents_server import get_total_accidents
+
+            resultat_total = get_total_accidents()
+
+            # Extraction du nombre retourné
+            nombres = re.findall(r"\d+", resultat_total)
+
+            if nombres:
+                total = int(nombres[-1])
+
+                reponse = (
+                    f"En 2024, {total:,}".replace(",", " ")
+                    + " accidents corporels ont été enregistrés."
+                )
+
         return reponse, etapes
 
     except Exception as e:
+
         erreur = (
             f"Erreur lors de l'exécution de l'agent : "
             f"{type(e).__name__} : {e}"

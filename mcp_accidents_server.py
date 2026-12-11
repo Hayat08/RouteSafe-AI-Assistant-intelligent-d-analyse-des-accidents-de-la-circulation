@@ -3,6 +3,21 @@ import sqlite3
 from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 
+MOIS_FR = {
+    1: "Janvier",
+    2: "Février",
+    3: "Mars",
+    4: "Avril",
+    5: "Mai",
+    6: "Juin",
+    7: "Juillet",
+    8: "Août",
+    9: "Septembre",
+    10: "Octobre",
+    11: "Novembre",
+    12: "Décembre"
+}
+
 # Création du serveur MCP
 mcp = FastMCP("Assistant-Accidents")
 
@@ -84,6 +99,47 @@ def get_accidents_by_month() -> str:
         return f"Erreur : {e}"
     finally:
         conn.close()
+
+
+@mcp.tool()
+def get_top_months() -> str:
+    """
+    Retourne les 5 mois de 2024 ayant enregistré
+    le plus grand nombre d'accidents, classés
+    du plus élevé au plus faible.
+    """
+    conn = get_connection()
+
+    try:
+        resultats = conn.execute("""
+            SELECT mois, COUNT(*) AS nombre
+            FROM accidents
+            GROUP BY mois
+            ORDER BY nombre DESC
+            LIMIT 5
+        """).fetchall()
+
+        lignes = []
+
+        for rang, (mois, nombre) in enumerate(resultats, start=1):
+            nom_mois = MOIS_FR.get(mois, str(mois))
+
+            lignes.append(
+                f"{rang}. {nom_mois} : {nombre} accidents"
+            )
+
+        return (
+            "Classement SQL des 5 mois ayant le plus "
+            "d'accidents en 2024 :\n"
+            + "\n".join(lignes)
+        )
+
+    except Exception as e:
+        return f"Erreur lors du classement des mois : {e}"
+
+    finally:
+        conn.close()
+
 
 
 # Lancement du serveur
