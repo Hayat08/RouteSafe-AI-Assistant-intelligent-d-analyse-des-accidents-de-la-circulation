@@ -1,7 +1,7 @@
 
 import sqlite3
 from pathlib import Path
-from fastmcp import FastMCP
+from mcp.server.fastmcp import FastMCP
 
 # Création du serveur MCP
 mcp = FastMCP("Assistant-Accidents")
