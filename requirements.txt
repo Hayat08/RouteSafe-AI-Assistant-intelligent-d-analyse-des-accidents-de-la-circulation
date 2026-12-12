@@ -1,0 +1,12 @@
+pandas
+numpy
+plotly
+jupyter
+ipykernel
+fastmcp
+langchain
+langchain-ollama
+langgraph
+langchain-mcp-adapters
+streamlit
+fastmcp
