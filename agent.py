@@ -1,4 +1,3 @@
-
 import sys
 import re
 from pathlib import Path
@@ -81,6 +80,18 @@ Règles de réponse :
 9. Ne transforme jamais un résultat positif en phrase négative.
 10. Réponds en français, de manière claire et pédagogique.
 11. Précise que les données concernent l'année 2024.
+
+Limites :
+
+12. Tes données couvrent uniquement l'année 2024. Pour une autre année,
+    n'appelle aucun outil et dis que tu n'as pas ces données.
+13. Tu ne connais pas le nombre de morts, de blessés ni la gravité des
+    accidents. Si on te le demande, n'appelle aucun outil et dis-le.
+14. N'invente jamais de chiffre et ne réponds jamais à une question
+    avec le résultat d'un outil qui ne correspond pas à la question.
+15. Quand tu refuses, propose les analyses possibles : nombre total
+    d'accidents, classement des départements, répartition par mois,
+    tableau de bord.
 """
 
 
@@ -134,7 +145,54 @@ async def get_agent():
 
 
 # --------------------------------------------------
-# 6. Exécution de l'agent
+# 6. Garde-fou : questions hors périmètre
+# --------------------------------------------------
+# Le petit modèle (llama3.2:1b) a tendance à répondre avec un outil
+# même quand la question n'a rien à voir (ex. : "morts en 2023").
+# Ces questions sont donc refusées avant d'appeler le modèle.
+
+ANALYSES_POSSIBLES = (
+    "Je peux vous donner, pour 2024 : le nombre total d'accidents, "
+    "le classement des départements, la répartition par mois "
+    "ou un tableau de bord avec des graphiques."
+)
+
+MOTS_GRAVITE = re.compile(
+    r"\b(mort|morts|décès|deces|tué|tués|tue|tues|blessé|blessés|"
+    r"blesse|blesses|victime|victimes|gravité|gravite|grave|graves)\b"
+)
+
+
+def hors_perimetre(question):
+    """Retourne un message de refus si la question sort du périmètre
+    des données (autre année, gravité), sinon None."""
+
+    q = question.lower()
+
+    # Autre année que 2024
+    annees = set(re.findall(r"\b(?:19|20)\d{2}\b", q))
+    autres = sorted(annees - {"2024"})
+
+    if autres:
+        return (
+            f"Mes données concernent uniquement l'année 2024 (base BAAC). "
+            f"Je ne peux pas répondre pour {', '.join(autres)}. "
+            + ANALYSES_POSSIBLES
+        )
+
+    # Morts, blessés, gravité : pas d'outil correspondant
+    if MOTS_GRAVITE.search(q):
+        return (
+            "Mes outils ne fournissent pas le nombre de morts ou de blessés, "
+            "ni la gravité des accidents. "
+            + ANALYSES_POSSIBLES
+        )
+
+    return None
+
+
+# --------------------------------------------------
+# 7. Exécution de l'agent
 # --------------------------------------------------
 
 async def run_agent(question, thread_id):
@@ -153,6 +211,12 @@ async def run_agent(question, thread_id):
     etapes = []
 
     try:
+
+        # Questions hors périmètre : refus direct, sans appeler le modèle
+        refus = hors_perimetre(question)
+
+        if refus:
+            return refus, ["Question hors périmètre : aucun outil appelé."]
 
         # Récupération de l'agent
         agent = await get_agent()
@@ -198,7 +262,7 @@ async def run_agent(question, thread_id):
                 )
 
         # --------------------------------------------------
-        # 7. Sécurisation de la réponse sur le total
+        # 8. Sécurisation de la réponse sur le total
         # --------------------------------------------------
 
         question_normalisee = question.lower().strip()
