@@ -1,5 +1,5 @@
 # 🚦 RouteSafe AI — Assistant intelligent d'analyse des accidents de la circulation
-
+lien github : https://github.com/Hayat08/RouteSafe-AI-Assistant-intelligent-d-analyse-des-accidents-de-la-circulation.git
 ## 1. Présentation du projet
 
 **RouteSafe AI** est un assistant conversationnel permettant d'explorer et d'analyser les données ouvertes des accidents corporels de la circulation routière en France.
@@ -192,8 +192,8 @@ assistant-analyse-donnees/
 ### Étape 1 — Cloner le dépôt
 
 ```bash
-git clone URL_DU_DEPOT
-cd assistant-analyse-donnees
+git clone https://github.com/Hayat08/RouteSafe-AI-Assistant-intelligent-d-analyse-des-accidents-de-la-circulation.git
+cd RouteSafe-AI-Assistant-intelligent-d-analyse-des-accidents-de-la-circulation
 ```
 
 ### Étape 2 — Créer un environnement virtuel
