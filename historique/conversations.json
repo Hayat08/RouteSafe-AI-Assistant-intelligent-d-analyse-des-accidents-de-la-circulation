@@ -1,0 +1,42 @@
+[
+  {
+    "id": "b8ca76c3-709b-4dc2-8a49-4bafea66130d",
+    "titre": "Quels sont les 15 départements ...",
+    "date": "12/12/2026 00:35",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Quels sont les 15 départements les plus touchés ?"
+      },
+      {
+        "role": "assistant",
+        "content": "Les 15 départements les plus touchés par les accidents de la circulation en France pour l'année 2024 sont :\n\n1. Département 75 : 4191 accidents\n2. Département 93 : 2640 accidents\n3. Département 92 : 2485 accidents\n4. Département 13 : 2120 accidents\n5. Département 94 : 1963 accidents\n6. Département 69 : 1627 accidents\n7. Département 91 : 1348 accidents\n8. Département 33 : 1202 accidents\n9. Département 77 : 1068 accidents\n10. Département 59 : 1023 accidents\n11. Département 95 : 943 accidents\n12. Département 974 : 934 accidents\n13. Département 64 : 880 accidents\n14. Département 83 : 866 accidents\n15. Département 44 : 812 accidents\n\nCes départements ont reçu le plus de accidents de la circulation en 2024.",
+        "steps": [
+          "Appel de l'outil : get_accidents_by_department avec les arguments {'properties': {}, 'type': 'object'}",
+          "Résultat de l'outil get_accidents_by_department : [{'type': 'text', 'text': 'Département 75 : 4191 accidents\\nDépartement 93 : 2640 accidents\\nDépartement 92 : 2485 accidents\\nDépartement 13 : 2120 accidents\\nDépartement 94 : 1963 accidents\\nDépartement 69 : 1627 accidents\\nDépartement 91 : 1348 accidents\\nDépartement 33 : 1202 accidents\\nDépartement 77 : 1068 accidents\\nDépartement 59 : 1023 accidents\\nDépartement 95 : 943 accidents\\nDépartement 974 : 934 accidents\\nDépartement 64 : 880 accidents\\nDépartement 83 : 866 accidents\\nDépartement 44 : 812 accidents', 'id': 'lc_7c171f37-8c7c-470f-98c1-fdeca7bbb7e7'}]"
+        ],
+        "error": false
+      }
+    ]
+  },
+  {
+    "id": "4830669b-5843-4dca-b8fb-4b63c51276e8",
+    "titre": "Combien d'accidents y a-t-il eu...",
+    "date": "12/12/2026 00:33",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Combien d'accidents y a-t-il eu en 2024 ?"
+      },
+      {
+        "role": "assistant",
+        "content": "En 2024  54 402 accidents corporels ont été enregistrés.",
+        "steps": [
+          "Appel de l'outil : get_total_accidents avec les arguments {}",
+          "Résultat de l'outil get_total_accidents : [{'type': 'text', 'text': \"Nombre total d'accidents en 2024 : 54402\", 'id': 'lc_ce4092e6-11c6-4c52-b895-7cddd747acf3'}]"
+        ],
+        "error": false
+      }
+    ]
+  }
+]
